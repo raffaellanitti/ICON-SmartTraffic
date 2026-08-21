@@ -1,0 +1,11 @@
+# Output generati da main.py (rigenerabili con `python3 src/main.py`)
+data/processed/
+results/figures/
+results/tables/
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.claude/
