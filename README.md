@@ -7,7 +7,7 @@ Sistema per la predizione del livello di congestione del traffico (basso/medio/a
 ## Struttura del repository
 
 - `src/`
-  - `main.py` - Pipeline completa
+  - `main.py` - Pipeline principale (preprocessing, KB, clustering, nested CV, rete bayesiana)
   - `trafficProlog.py` - Preprocessing e interfacciamento con SWI-Prolog
   - `unsupervisedLearning.py` - Clustering esplorativo (K-Means, silhouette)
   - `supervisedLearning.py` - Nested cross-validation (confronto BASE vs BASE+KB)
@@ -31,3 +31,30 @@ Richiede SWI-Prolog installato nel sistema:
 ```bash
 sudo apt-get install swi-prolog     # Linux
 brew install swi-prolog             # macOS
+```
+
+Dipendenze Python:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Esecuzione
+
+Lanciare sempre dalla radice del progetto, così i path relativi a `data/`, `kb/` e `results/` si risolvono correttamente.
+
+Pipeline principale (preprocessing + KB Prolog, clustering, nested CV supervisionata, rete bayesiana):
+
+```bash
+python3 src/main.py
+```
+
+Analisi aggiuntive (curve di apprendimento e feature importance sui modelli finali), da eseguire dopo la pipeline principale:
+
+```bash
+python3 src/extraAnalysis.py
+```
+
+Ogni modulo in `src/` è anche eseguibile singolarmente per rieseguire un solo step (es. `python3 src/trafficProlog.py`), sempre dalla radice del progetto.
