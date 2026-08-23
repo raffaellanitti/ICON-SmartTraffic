@@ -1,20 +1,14 @@
-"""
-unsupervisedLearning.py
-Clustering esplorativo su condizioni meteo/temporali per individuare
-regimi tipici. Analisi descrittiva, non usata come target predittivo
-(evita la circolarita' cluster->classificazione).
-"""
-import pandas as pd
-import numpy as np
+import warnings
 import matplotlib
-matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from sklearn.preprocessing import MinMaxScaler
+import numpy as np
+import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
-import warnings
-warnings.filterwarnings('ignore')
+from sklearn.preprocessing import MinMaxScaler
 
+matplotlib.use('Agg')
+warnings.filterwarnings('ignore')
 
 CLUSTERING_FEATURES = [
     'temp', 'rain_1h', 'snow_1h', 'clouds_all',
@@ -31,7 +25,6 @@ def preprocess_for_clustering(df):
 
 def select_k_via_silhouette(X_scaled, k_range=range(2, 8), sample_size=5000,
                              random_state=42):
-    # Sceglie k massimizzando la silhouette, su un campione (metrica O(n^2))
     scores = []
     rng = np.random.RandomState(random_state)
     sample_idx = rng.choice(len(X_scaled), size=min(sample_size, len(X_scaled)),

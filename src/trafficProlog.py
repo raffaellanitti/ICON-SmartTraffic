@@ -1,11 +1,5 @@
-"""
-trafficProlog.py
-Pulizia del dataset Metro Interstate Traffic Volume (UCI) e interfaccia
-con la Knowledge Base Prolog (kb.pl): scrittura fatti, query di
-ragionamento (SWI-Prolog via pyswip), derivazione feature dalla KB.
-"""
-import pandas as pd
 import numpy as np
+import pandas as pd
 from pyswip import Prolog
 
 
@@ -18,24 +12,20 @@ def load_and_clean(filepath='data/raw/Metro_Interstate_Traffic_Volume.csv'):
     df = df.sort_values('date_time').reset_index(drop=True)
     print(f"Righe: {n0} -> {len(df)} dopo rimozione duplicati")
 
-    # Espande 'holiday' a tutto il giorno (marcato solo a ora 00 nel dataset)
     df['date_only'] = df['date_time'].dt.date
     holiday_days = set(df.loc[df['holiday'].notna(), 'date_only'])
     df['is_holiday'] = df['date_only'].isin(holiday_days)
     df = df.drop(columns=['date_only'])
 
-    # Outlier di inserimento in rain_1h (fisicamente impossibili), troncati
     n_outliers = (df['rain_1h'] > 300).sum()
     df['rain_1h'] = df['rain_1h'].clip(upper=300)
     print(f"Outlier rain_1h > 300mm/h corretti: {n_outliers}")
 
-    # Feature temporali
     df['hour'] = df['date_time'].dt.hour
-    df['day_of_week'] = df['date_time'].dt.dayofweek  # 0=Monday
+    df['day_of_week'] = df['date_time'].dt.dayofweek
     df['month'] = df['date_time'].dt.month
     df['year'] = df['date_time'].dt.year
 
-    # ID progressivo ordinato temporalmente (usato dalle regole ricorsive della KB)
     df = df.reset_index(drop=True)
     df['id'] = df.index
 
@@ -48,14 +38,10 @@ def save_processed(df, filepath='data/processed/traffic_clean.csv'):
 
 
 def compute_congestion_threshold(df, quantile=0.66):
-    # Soglia di dominio per la KB, distinta dalle soglie del target
-    # (ricalcolate per fold in fase di valutazione supervisionata)
     return df['traffic_volume'].quantile(quantile)
 
 
 def write_facts_file(df, path='data/processed/facts.pl'):
-    # Scrive i fatti su file e li carica con consult(): piu' veloce di
-    # migliaia di assertz() individuali via pyswip
     prev_volume = df['traffic_volume'].shift(1).fillna(0).values
     with open(path, 'w') as f:
         for i in range(len(df)):

@@ -1,19 +1,15 @@
-"""
-extraAnalysis.py
-Curve di apprendimento e feature importance (RandomForest, GradientBoosting,
-BASE+KB) sui modelli finali della pipeline.
-"""
-import pandas as pd
-import numpy as np
+import warnings
 import matplotlib
-matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from sklearn.model_selection import learning_curve, StratifiedKFold
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, learning_curve
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-import warnings
+
+matplotlib.use('Agg')
 warnings.filterwarnings('ignore')
 
 BASE_FEATURES = [

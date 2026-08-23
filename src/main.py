@@ -1,11 +1,3 @@
-"""
-main.py
-Orchestratore della pipeline SmartTraffic-KB:
-  1) trafficProlog.py - pulizia dataset, query su kb.pl via SWI-Prolog
-  2) unsupervisedLearning.py - clustering esplorativo
-  3) supervisedLearning.py - nested CV, confronto BASE vs BASE+KB
-  4) bayesianNetwork.py - rete bayesiana con structure learning
-"""
 import pandas as pd
 from sklearn.cluster import KMeans
 
@@ -20,7 +12,7 @@ from bayesianNetwork import discretize, evaluate_cv
 
 def step_preprocessing_and_kb():
     print("\n" + "=" * 90)
-    print("STEP 1/4 - Rappresentazione e Ragionamento: pulizia dataset + query Prolog")
+    print("[1/4] Preprocessing e generazione feature KB (Prolog)")
     print("=" * 90)
     df = load_and_clean()
     save_processed(df)
@@ -33,7 +25,7 @@ def step_preprocessing_and_kb():
 
 def step_clustering(df_kb):
     print("\n" + "=" * 90)
-    print("STEP 2/4 - Apprendimento non supervisionato: clustering esplorativo")
+    print("[2/4] Clustering K-Means")
     print("=" * 90)
     X_scaled, _ = preprocess_for_clustering(df_kb)
 
@@ -55,7 +47,7 @@ def step_clustering(df_kb):
 
 def step_supervised(df_regime, n_sample=7000, random_state=42):
     print("\n" + "=" * 90)
-    print("STEP 3/4 - Apprendimento supervisionato con BK: nested CV (BASE vs BASE+KB)")
+    print("[3/4] Addestramento e Nested CV (BASE vs BASE+KB)")
     print("=" * 90)
     df = df_regime
     if len(df) > n_sample:
@@ -78,7 +70,7 @@ def step_supervised(df_regime, n_sample=7000, random_state=42):
 
 def step_bayesian_network(df_regime, n_sample=5000, random_state=42):
     print("\n" + "=" * 90)
-    print("STEP 4/4 - Ragionamento probabilistico relazionale: rete bayesiana")
+    print("[4/4] Valutazione Rete Bayesiana")
     print("=" * 90)
     df = df_regime
     if len(df) > n_sample:

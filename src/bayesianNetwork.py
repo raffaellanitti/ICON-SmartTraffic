@@ -1,23 +1,16 @@
-"""
-bayesianNetwork.py
-Rete bayesiana con struttura appresa dai dati (HillClimbSearch + BIC),
-parametri stimati con MLE, valutata con k-fold CV e usata per inferenza
-probabilistica su scenari di evidenza.
-"""
-import pandas as pd
-import numpy as np
-from sklearn.model_selection import StratifiedKFold
-from sklearn.metrics import accuracy_score, f1_score
-from pgmpy.estimators import HillClimbSearch, BIC, MaximumLikelihoodEstimator
-from pgmpy.models import DiscreteBayesianNetwork
-from pgmpy.inference import VariableElimination
 import warnings
+import numpy as np
+import pandas as pd
+from pgmpy.estimators import BIC, HillClimbSearch, MaximumLikelihoodEstimator
+from pgmpy.inference import VariableElimination
+from pgmpy.models import DiscreteBayesianNetwork
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import StratifiedKFold
+
 warnings.filterwarnings('ignore')
 
 
 def discretize(df):
-    """Discretizzazione delle variabili continue/orarie in categorie,
-    necessaria per una rete bayesiana discreta."""
     d = pd.DataFrame()
 
     def hour_bucket(h):
@@ -47,7 +40,6 @@ def learn_structure_and_fit(train_df):
                                   max_iter=200, show_progress=False)
 
     model = DiscreteBayesianNetwork(best_structure.edges())
-    # Assicura che tutti i nodi (anche isolati) siano presenti
     for node in train_df.columns:
         if node not in model.nodes():
             model.add_node(node)
@@ -77,7 +69,7 @@ def evaluate_cv(d, n_splits=5, random_state=42):
                                      show_progress=False)
                 preds.append(q['congestion_level'])
             except Exception:
-                preds.append(train_df['congestion_level'].mode()[0])  # fallback
+                preds.append(train_df['congestion_level'].mode()[0])
 
         acc = accuracy_score(test_df['congestion_level'], preds)
         f1 = f1_score(test_df['congestion_level'], preds, average='macro', zero_division=0)
@@ -92,7 +84,6 @@ def evaluate_cv(d, n_splits=5, random_state=42):
 if __name__ == "__main__":
     df = pd.read_csv('data/processed/traffic_with_regime.csv')
 
-    # Sottocampionamento per contenere i tempi dello structure learning
     N_SAMPLE = 5000
     if len(df) > N_SAMPLE:
         df = df.sample(n=N_SAMPLE, random_state=42).reset_index(drop=True)
@@ -114,7 +105,6 @@ if __name__ == "__main__":
     for edge in edges_per_fold[0]:
         print(f"  {edge[0]} -> {edge[1]}")
 
-    # Query dimostrativa su un modello addestrato sull'intero dataset
     print("\nAddestramento rete finale su tutto il dataset per query dimostrativa...")
     final_model = learn_structure_and_fit(d)
     infer = VariableElimination(final_model)

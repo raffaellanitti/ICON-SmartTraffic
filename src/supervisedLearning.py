@@ -1,22 +1,16 @@
-"""
-supervisedLearning.py
-Classificazione del livello di congestione (low/medium/high). Confronto
-ablativo BASE vs BASE+KB (feature derivate dal ragionamento Prolog),
-validato con nested cross-validation (outer: stima performance, inner:
-tuning iperparametri via GridSearchCV).
-"""
-import pandas as pd
-import numpy as np
+import warnings
 import matplotlib
-matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from sklearn.model_selection import StratifiedKFold, GridSearchCV
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-import warnings
+
+matplotlib.use('Agg')
 warnings.filterwarnings('ignore')
 
 BASE_FEATURES = [
@@ -26,8 +20,6 @@ BASE_FEATURES = [
 KB_FEATURES = [
     'kb_rush_hour', 'kb_weekend', 'kb_bad_weather',
     'kb_congestion_streak', 'kb_network_critical_point'
-    # 'weather_time_regime' (clustering) escluso: importanza <0.5% nei
-    # modelli ad albero (vedi Cap. 7 della documentazione)
 ]
 
 
@@ -58,8 +50,6 @@ def get_model_configs():
 
 
 def make_congestion_labels(volume_train, volume_apply):
-    # Soglie (terzili) calcolate solo su volume_train, applicate anche
-    # a volume_apply: evita leakage dal fold di test
     low_thr, high_thr = np.quantile(volume_train, [1/3, 2/3])
     bins = [-np.inf, low_thr, high_thr, np.inf]
     labels = ['low', 'medium', 'high']
@@ -71,8 +61,6 @@ def nested_cv_ablation(df, n_outer=5, n_inner=5, random_state=42):
     inner_cv = StratifiedKFold(n_splits=n_inner, shuffle=True, random_state=random_state)
     configs = get_model_configs()
 
-    # y provvisoria, solo per stratificare gli outer fold (le etichette
-    # vere sono ricalcolate per fold)
     y_for_split = make_congestion_labels(df['traffic_volume'], df['traffic_volume'])
 
     rows = []
@@ -91,7 +79,7 @@ def nested_cv_ablation(df, n_outer=5, n_inner=5, random_state=42):
                 vol_test = df['traffic_volume'].iloc[test_idx]
 
                 y_train = make_congestion_labels(vol_train, vol_train)
-                y_test = make_congestion_labels(vol_train, vol_test)  # soglie DA train
+                y_test = make_congestion_labels(vol_train, vol_test)
 
                 grid = GridSearchCV(cfg['pipeline'], cfg['params'], cv=inner_cv,
                                      scoring='f1_macro', n_jobs=-1)
@@ -150,8 +138,6 @@ def plot_ablation_comparison(results_df, save_path='results/figures/02_ablation_
 if __name__ == "__main__":
     df = pd.read_csv('data/processed/traffic_with_regime.csv', parse_dates=['date_time'])
 
-    # Sottocampionamento stratificato per anno, per contenere i tempi
-    # della nested CV (5 outer x 3 inner x 3 modelli x 2 feature set)
     N_SAMPLE = 7000
     if len(df) > N_SAMPLE:
         df = df.groupby(df['date_time'].dt.year, group_keys=False).apply(
